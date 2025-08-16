@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentence Reading with Voice Recording</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #f4f6f8;
+      margin: 0;
+    }
+
+    .app {
+      width: 500px;
+      padding: 20px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .sentence {
+      font-size: 20px;
+      margin: 20px 0;
+      color: #333;
+    }
+
+    .timer {
+      font-size: 24px;
+      font-weight: bold;
+      color: #e63946;
+      margin: 15px 0;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      background: #10a37f;
+      color: white;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #0e8f6e;
+    }
+
+    audio {
+      margin-top: 15px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h2>🕒 Sentence Reading App with Recording</h2>
+    <div class="sentence" id="sentence">Click "Start" to begin!</div>
+    <div class="timer" id="timer">15</div>
+    <button onclick="startApp()">Start</button>
+    <button onclick="stopRecording()">Stop Recording</button>
+    <div id="recordings"></div>
+  </div>
+
+  <script>
+    const sentences = [
+      "The quick brown fox jumps over the lazy dog.",
+      "Artificial Intelligence is shaping the future.",
+      "Frontend development combines design and logic.",
+      "Coding is like solving puzzles with logic.",
+      "Practice makes a coder perfect!"
+    ];
+
+    let timeLeft = 15;
+    let timerId;
+    let mediaRecorder;
+    let audioChunks = [];
+
+    function startApp() {
+      // Pick random sentence
+      const randomSentence = sentences[Math.floor(Math.random() * sentences.length)];
+      document.getElementById("sentence").textContent = randomSentence;
+
+      // Reset timer
+      timeLeft = 15;
+      document.getElementById("timer").textContent = timeLeft;
+
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          clearInterval(timerId);
+          stopRecording();
+          document.getElementById("sentence").textContent = "⏳ Time’s up!";
+        }
+      }, 1000);
+
+      startRecording();
+    }
+
+    // Start recording user voice
+    async function startRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+
+        audioChunks = [];
+        mediaRecorder.ondataavailable = event => {
+          audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const audioBlob = new Blob(audioChunks, { type: "audio/mpeg-3" });
+          const audioUrl = URL.createObjectURL(audioBlob);
+          const audio = document.createElement("audio");
+          audio.controls = true;
+          audio.src = audioUrl;
+
+          document.getElementById("recordings").innerHTML = "<h3>🎤 Your Recording:</h3>";
+          document.getElementById("recordings").appendChild(audio);
+        };
+
+        mediaRecorder.start();
+      } catch (error) {
+        alert("Microphone access denied or not available.");
+      }
+    }
+
+    // Stop recording
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+    }
+  </script>
+</body>
+</html>
